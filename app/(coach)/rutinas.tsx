@@ -6,7 +6,7 @@ import { SectionHeader } from '@/components/Note';
 import { Row } from '@/components/Row';
 import { Screen } from '@/components/Screen';
 import { Txt } from '@/components/Txt';
-import { getClients, getRoutineSetCount, getTemplates, getTodayRoutine } from '@/db/queries';
+import { getActiveCoachRoutine, getClients, getTemplates } from '@/db/queries';
 import { useQuery } from '@/db/useQuery';
 import { color } from '@/theme/tokens';
 
@@ -16,9 +16,17 @@ import { color } from '@/theme/tokens';
  */
 export default function Routines() {
   const templates = useQuery(getTemplates);
-  const routine = useQuery(getTodayRoutine);
-  const totalSets = useQuery(getRoutineSetCount);
-  const firstClient = useQuery(getClients)[0];
+  const routine = useQuery(getActiveCoachRoutine);
+  const routineClient = useQuery(
+    (data) =>
+      routine
+        ? getClients(data).find(
+            (client) => client.clerkUserId === routine.athleteId || client.id === routine.athleteId,
+          ) ?? null
+        : null,
+    [routine?.athleteId],
+  );
+  const totalSets = routine?.exercises.reduce((total, exercise) => total + exercise.sets, 0) ?? 0;
 
   return (
     <Screen scroll gap={16}>
@@ -36,15 +44,40 @@ export default function Routines() {
             meta={template.meta}
             trailing={template.assigned ?? 'SIN ASIGNAR'}
             trailingTone={template.assigned ? color.lime : color.textFaint}
-            onPress={() => firstClient && router.push(`/rutina/${firstClient.id}`)}
           />
         ))}
       </View>
 
-      <Card tone="muted" padding={16} gap={4}>
-        <Txt variant="label">RUTINA ACTIVA</Txt>
-        <Txt variant="bodyStrong">{`${routine.name} · ${totalSets} series`}</Txt>
-      </Card>
+      {routine ? (
+        <Card
+          tone="muted"
+          padding={16}
+          gap={4}
+          onPress={
+            routineClient
+              ? () =>
+                  router.push({
+                    pathname: '/rutina/[id]',
+                    params: {
+                      id: routine.id,
+                      clientId: routineClient.id,
+                      weekStart: routine.weekStart,
+                    },
+                  })
+              : undefined
+          }
+        >
+          <Txt variant="label">RUTINA ACTIVA</Txt>
+          <Txt variant="bodyStrong">{`${routine.name} · ${totalSets} series`}</Txt>
+        </Card>
+      ) : (
+        <Card tone="muted" padding={16} gap={4}>
+          <Txt variant="label">RUTINA ACTIVA</Txt>
+          <Txt variant="body" tone={color.textMuted}>
+            No hay una rutina activa asignada.
+          </Txt>
+        </Card>
+      )}
     </Screen>
   );
 }

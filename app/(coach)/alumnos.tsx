@@ -32,7 +32,6 @@ import { color, radius } from '@/theme/tokens';
 const FILTERS = ['HOY', 'TODOS', 'ATENCIÓN'] as const;
 type Filter = (typeof FILTERS)[number];
 
-const WEEKDAY_INITIALS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 const MONTHS = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
 
 /** "14 AGO" desde una fecha ISO completa. */
@@ -321,22 +320,14 @@ function ClientWeekHeader({
 }
 
 function DayRow({ day, client, weekStart }: { day: ClientRoutineDay; client: Client; weekStart: string }) {
-  const badge = day.completed ? color.lime : color.violet;
   const shortName = day.name.replace(/^.*·\s*/, '');
   return (
     <Row
-      left={
-        <View style={[styles.dayBadge, { backgroundColor: day.completed ? color.lime : color.surface }]}>
-          <Txt variant="labelTight" tone={day.completed ? color.ink : color.text}>
-            {WEEKDAY_INITIALS[day.day % 7]}
-          </Txt>
-        </View>
-      }
       title={shortName}
       titleTone={day.completed ? color.textMuted : color.text}
       meta={`${day.exerciseCount} ejercicios · ${day.totalSets} series · ${day.estimatedMinutes} min`}
-      trailing={day.completed ? 'HECHO' : `DÍA ${day.day}`}
-      trailingTone={badge}
+      trailing={`DÍA ${day.day}`}
+      trailingTone={day.completed ? color.lime : color.violet}
       onPress={() =>
         router.push({
           pathname: '/rutina/[id]',
@@ -406,13 +397,4 @@ const styles = StyleSheet.create({
   weekHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   weekText: { flex: 1, gap: 8 },
   weekChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
-  dayBadge: {
-    width: 34,
-    height: 34,
-    borderRadius: radius.xs,
-    borderWidth: 1,
-    borderColor: color.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
 });

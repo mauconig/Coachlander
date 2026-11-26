@@ -146,6 +146,7 @@ export function getTodayRoutine(data: RemoteData): Routine {
     block: stringValue(routineRow, 'block'),
     week: numberValue(routineRow, 'week'),
     day: numberValue(routineRow, 'day'),
+    weekStart: stringValue(routineRow, 'week_start').slice(0, 10),
     coach: stringValue(coach, 'short_name'),
     athleteId: stringValue(routineRow, 'athlete_id'),
     estimatedMinutes: numberValue(routineRow, 'estimated_minutes'),
@@ -181,12 +182,19 @@ export function getRoutineById(data: RemoteData, routineId: string): Routine | n
     block: stringValue(routineRow, 'block'),
     week: numberValue(routineRow, 'week'),
     day: numberValue(routineRow, 'day'),
+    weekStart: stringValue(routineRow, 'week_start').slice(0, 10),
     coach: stringValue(coach, 'short_name'),
     athleteId: stringValue(routineRow, 'athlete_id'),
     estimatedMinutes: numberValue(routineRow, 'estimated_minutes'),
     secondsPerSet: numberValue(routineRow, 'seconds_per_set'),
     exercises,
   };
+}
+
+/** Rutina activa del coach, únicamente cuando está marcada explícitamente. */
+export function getActiveCoachRoutine(data: RemoteData): Routine | null {
+  const row = rows(data, 'routine').find((candidate) => booleanValue(candidate, 'is_today'));
+  return row ? getRoutineById(data, stringValue(row, 'id')) : null;
 }
 
 export function getRoutineOptions(data: RemoteData): RoutineOption[] {
@@ -426,7 +434,19 @@ export function getSettings(data: RemoteData, role: 'athlete' | 'coach'): Settin
 export type TemplateRow = { id: string; name: string; meta: string; assigned: string | null };
 
 export function getTemplates(data: RemoteData): TemplateRow[] {
+  const templatesWithDays = new Set(
+    rows(data, 'template_day').map((row) => stringValue(row, 'template_id')),
+  );
+  const templatesWithExercises = new Set(
+    rows(data, 'template_exercise').map((row) => stringValue(row, 'template_id')),
+  );
+
   return [...rows(data, 'template')]
+    .filter(
+      (row) =>
+        templatesWithDays.has(stringValue(row, 'id')) &&
+        templatesWithExercises.has(stringValue(row, 'id')),
+    )
     .sort((a, b) => numberValue(a, 'position') - numberValue(b, 'position'))
     .map((row) => ({
       id: stringValue(row, 'id'),

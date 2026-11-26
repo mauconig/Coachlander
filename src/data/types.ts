@@ -35,6 +35,7 @@ export type Routine = {
   block: string;
   week: number;
   day: number;
+  weekStart: string;
   coach: string;
   athleteId: string;
   estimatedMinutes: number;
